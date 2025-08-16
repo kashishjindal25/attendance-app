@@ -1,0 +1,43 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>QR Attendance — Admin</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;padding:1rem;}
+    table{border-collapse:collapse;width:100%;}
+    th,td{padding:8px;border-bottom:1px solid #eee;text-align:left;font-size:14px;}
+    thead{background:#fafafa;}
+    .wrap{max-width:1000px;margin:0 auto;}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h2>Attendance Entries</h2>
+    <button id="refresh">Refresh</button>
+    <div id="count"></div>
+    <table id="tbl">
+      <thead><tr><th>ID</th><th>Staff ID</th><th>Time (UTC)</th><th>Method</th><th>Note</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </div>
+  <script>
+    const tbody = document.querySelector("#tbl tbody");
+    const count = document.getElementById("count");
+    async function load(){
+      const res = await fetch("/entries");
+      const arr = await res.json();
+      tbody.innerHTML = "";
+      arr.forEach(r=>{
+        const tr = document.createElement("tr");
+        tr.innerHTML = "<td>"+r.id+"</td><td>"+r.staff_id+"</td><td>"+r.timestamp+"</td><td>"+(r.method||"")+"</td><td>"+(r.note||"")+"</td>";
+        tbody.appendChild(tr);
+      });
+      count.innerText = arr.length + " entries (most recent first)";
+    }
+    document.getElementById("refresh").addEventListener("click", load);
+    load();
+  </script>
+</body>
+</html>

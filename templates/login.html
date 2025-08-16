@@ -1,0 +1,26 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>Admin Login</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;padding:1rem;display:flex;align-items:center;justify-content:center;height:100vh;background:#f9f9f9;}
+    .box{background:#fff;padding:20px;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.05);width:320px;}
+    input{width:100%;padding:10px;margin:8px 0;border-radius:6px;border:1px solid #ddd;}
+    button{width:100%;padding:10px;border-radius:6px;border:0;background:#111;color:#fff;}
+    .error{color:#b00020;margin-bottom:8px;}
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h3>Admin login</h3>
+    {% if error %}<div class="error">{{ error }}</div>{% endif %}
+    <form method="post">
+      <input name="username" placeholder="Username" required />
+      <input name="password" placeholder="Password" type="password" required />
+      <button type="submit">Login</button>
+    </form>
+  </div>
+</body>
+</html>

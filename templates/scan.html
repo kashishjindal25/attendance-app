@@ -1,0 +1,94 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8"/>
+  <title>QR Attendance — Scan</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;margin:0;padding:1rem;display:flex;flex-direction:column;gap:1rem;align-items:center;}
+    #reader{width:100%;max-width:480px;border:1px solid #e6e6e6;padding:8px;border-radius:8px;}
+    button{padding:10px 14px;border-radius:8px;border:0;background:#111;color:#fff;}
+    .log{padding:10px;background:#f6f6f6;border-radius:8px;min-height:40px;width:100%;max-width:480px;}
+    input[type=text]{width:100%;padding:10px;border-radius:8px;border:1px solid #ddd;}
+  </style>
+</head>
+<body>
+  <h2>Shop QR Attendance</h2>
+  <div id="reader"></div>
+  <div style="width:100%;max-width:480px;display:flex;gap:8px;">
+    <input id="manual" placeholder="Or enter staff id manually" />
+    <button id="manualBtn">Log</button>
+  </div>
+  <div class="log" id="status">Ready to scan. If camera not available, enter staff id manually.</div>
+
+  <!-- html5-qrcode library from CDN -->
+  <script src="/static/js/html5-qrcode.min.js"></script>
+  <script>
+    const statusEl = document.getElementById("status");
+    const manual = document.getElementById("manual");
+    const manualBtn = document.getElementById("manualBtn");
+
+    function postLog(staff_id, method="qr", note=""){
+      fetch("/log", {
+        method: "POST",
+        headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({staff_id, method, note})
+      }).then(r=>r.json()).then(j=>{
+        if(j.success){
+          statusEl.innerText = "Logged: " + staff_id + " at " + new Date(j.timestamp).toLocaleString();
+        } else {
+          statusEl.innerText = "Error: " + (j.error || "unknown");
+        }
+      }).catch(e=>{
+        statusEl.innerText = "Network error: " + e;
+      });
+    }
+
+    manualBtn.addEventListener("click", ()=> {
+      const id = manual.value.trim();
+      if(!id){ statusEl.innerText = "Enter staff id"; return; }
+      postLog(id, "manual");
+      manual.value = "";
+    });
+
+    // Start QR scanner
+    const html5QrCode = new Html5Qrcode("reader");
+    const qrConfig = { fps: 10, qrbox: 250 };
+
+    function onScanSuccess(decodedText, decodedResult) {
+      // decodedText is the raw string from QR.
+      // We'll attempt to extract staff_id. If QR contains only id, use it.
+      // If it contains URL like https://example.com/staff?id=123, try to parse.
+      let staff_id = decodedText;
+      try {
+        const url = new URL(decodedText);
+        // try common param names
+        staff_id = url.searchParams.get("id") || url.searchParams.get("staff") || url.pathname.split("/").pop() || decodedText;
+      } catch(e){}
+      postLog(staff_id, "qr", decodedText);
+    }
+
+    function onScanError(errorMessage) {
+      // ignore minor errors
+    }
+
+    Html5Qrcode.getCameras().then(cameras => {
+      if (cameras && cameras.length) {
+        const cameraId = cameras[0].id;
+        html5QrCode.start(
+          cameraId,
+          qrConfig,
+          onScanSuccess,
+          onScanError
+        ).catch(err => {
+          statusEl.innerText = "Camera start failed: " + err;
+        });
+      } else {
+        statusEl.innerText = "No camera found. Use manual entry.";
+      }
+    }).catch(err=>{
+      statusEl.innerText = "Camera permission or access error: " + err;
+    });
+  </script>
+</body>
+</html>
